@@ -1,0 +1,69 @@
+# --- Basic Settings ---
+RewriteEngine On
+RewriteBase /
+
+# --- 1. SECURITY HEADERS (Təhlükəsizlik Başlıqları) ---
+<IfModule mod_headers.c>
+    # XSS hücumlarından qorunma
+    Header set X-XSS-Protection "1; mode=block"
+    # Saytın başqa saytda iframe daxilində açılmasını bloklayır (Clickjacking qoruması)
+    Header set X-Frame-Options "SAMEORIGIN"
+    # Brauzerin fayl tipini təxmin etməsini bloklayır (MIME sniffing qoruması)
+    Header set X-Content-Type-Options "nosniff"
+    # HSTS - Saytı yalnız HTTPS üzərindən işləməyə məcbur edir (SSL varsa)
+    Header set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    # Referrer siyasəti
+    Header set Referrer-Policy "no-referrer-when-downgrade"
+</IfModule>
+
+# --- 2. HƏSSAS FAYLLARA GİRİŞİN QADAĞAN EDİLMƏSİ ---
+# .htaccess, .htpasswd, .ini, .log, .sh fayllarını gizlət
+<FilesMatch "\.(htaccess|htpasswd|ini|log|sh|sql|bak|config|env|yaml|yml)$">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
+
+# Server imzasını söndür (Server versiyasını gizlədir)
+ServerSignature Off
+
+# --- 3. DIRECTORY LISTING QADAĞASI ---
+# Qovluqların siyahısını brauzerdə göstərməyi qadağan edir
+Options -Indexes
+
+# --- Global 404 Error Page ---
+ErrorDocument 404 /404.php
+
+# --- 4. PHP Uzantılarını Gizlət və Yönləndir ---
+RewriteCond %{REQUEST_URI} !^/elshan/
+RewriteCond %{REQUEST_URI} !^/mail-test/
+RewriteCond %{THE_REQUEST} ^[A-Z]{3,}\s/+(.+)\.php[\s?] [NC]
+RewriteRule ^(.+)\.php$ /$1 [R=301,L]
+
+# --- 5. SEO & Dynamic URLs ---
+# Instructor
+RewriteRule ^instructor/([a-zA-Z0-9_-]+)$ instructor-detail.php?slug=$1 [L,QSA]
+# Blog
+RewriteRule ^blog/([a-zA-Z0-9_-]+)$ blog-details.php?slug=$1 [L,QSA]
+# Static
+RewriteRule ^contact$ contact.php [L,QSA]
+RewriteRule ^about$ about.php [L,QSA]
+RewriteRule ^services$ services.php [L,QSA]
+# Certificate
+RewriteRule ^certificate-detail$ certificate-detail.php [L,QSA]
+
+# --- 6. Trailing slash remove ---
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)/$ /$1 [R=301,L]
+
+# --- 7. Uzantısız müraciəti daxildə .php faylına bağla ---
+RewriteCond %{REQUEST_URI} !^/elshan/
+RewriteCond %{REQUEST_URI} !^/mail-test/
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.php -f
+RewriteRule ^([a-zA-Z0-9_-]+)$ $1.php [L]
+
+# --- 8. Səhifə tapılmayanda 404.php-yə göndər ---
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /404.php [L]

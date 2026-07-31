@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+
+Disallow: /.env
+Disallow: /backup/
+Disallow: /logs/
+Disallow: /config/
+
+Sitemap: https://www.usainternationalexperts.com/sitemap.xml
